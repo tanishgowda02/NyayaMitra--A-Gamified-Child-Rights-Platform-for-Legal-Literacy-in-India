@@ -1,315 +1,202 @@
+// src/components/LevelMap.jsx
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { 
-  ShieldAlert, 
-  BookOpen, 
-  Gamepad2, 
-  HeartHandshake, 
-  Lock, 
-  Scale, 
-  Star, 
-  Play, 
-  CheckCircle2, 
-  Sparkles,
-  Trophy,
-  MapPin
-} from 'lucide-react';
+import { Shield, BookOpen, Gamepad2, Lock, Star, Sparkles, LockKeyhole, UserCheck } from 'lucide-react';
 
-const levelNodes = [
-  {
-    id: 1,
-    title: "Safe Touch & Personal Boundaries",
-    region: "Zone 1: Cyber Village",
-    category: "POCSO & Personal Safety",
-    points: 150,
-    status: "unlocked",
-    stars: 3,
-    type: "story",
-    position: "left",
-    icon: ShieldAlert,
-    color: "bg-rose-500 text-white border-rose-300",
-    shadowColor: "shadow-rose-500/30",
-    glowColor: "ring-rose-400"
-  },
-  {
-    id: 2,
-    title: "Right to Free Education",
-    region: "Zone 1: Cyber Village",
-    category: "RTE Act 2009",
-    points: 120,
-    status: "unlocked",
-    stars: 2,
-    type: "story",
-    position: "center",
-    icon: BookOpen,
-    color: "bg-amber-500 text-white border-amber-300",
-    shadowColor: "shadow-amber-500/30",
-    glowColor: "ring-amber-400"
-  },
-  {
-    id: 3,
-    title: "Cyber Shield Rapid Reflexes",
-    region: "SPECIAL BOSS STAGE",
-    category: "Timed Arcade Mini-Game",
-    points: 250,
-    status: "unlocked",
-    stars: 0,
-    type: "arcade",
-    position: "right",
-    icon: Gamepad2,
-    color: "bg-purple-600 text-white border-purple-300",
-    shadowColor: "shadow-purple-500/40",
-    glowColor: "ring-purple-400"
-  },
-  {
-    id: 4,
-    title: "Child Labor & Workplace Protection",
-    region: "Zone 2: Rights District",
-    category: "Child Labor Laws",
-    points: 180,
-    status: "locked",
-    stars: 0,
-    type: "story",
-    position: "center",
-    icon: HeartHandshake,
-    color: "bg-emerald-500 text-white border-emerald-300",
-    shadowColor: "shadow-emerald-500/30",
-    glowColor: "ring-emerald-400"
-  },
-  {
-    id: 5,
-    title: "Digital Data & Privacy Rights",
-    region: "Zone 2: Rights District",
-    category: "DPDP Act 2023",
-    points: 160,
-    status: "locked",
-    stars: 0,
-    type: "story",
-    position: "left",
-    icon: Lock,
-    color: "bg-teal-500 text-white border-teal-300",
-    shadowColor: "shadow-teal-500/30",
-    glowColor: "ring-teal-400"
-  },
-  {
-    id: 6,
-    title: "Juvenile Rights & Civic Duty",
-    region: "Zone 3: Justice Summit",
-    category: "Youth Justice & Duties",
-    points: 300,
-    status: "locked",
-    stars: 0,
-    type: "boss",
-    position: "center",
-    icon: Scale,
-    color: "bg-blue-600 text-white border-blue-300",
-    shadowColor: "shadow-blue-500/40",
-    glowColor: "ring-blue-400"
-  }
+const STAGES = [
+  { id: 1, zone: 1, title: "Safe Touch & Personal Boundaries", category: "POCSO & Personal Safety", type: "story", icon: Shield, points: 150, requiredStars: 0, color: "bg-rose-500 text-white shadow-rose-200" },
+  { id: 2, zone: 1, title: "Cyber Privacy & Scam Spotter", category: "Digital Privacy & IT Act", type: "story", icon: BookOpen, points: 150, requiredStars: 1, color: "bg-amber-500 text-white shadow-amber-200" },
+  { id: 3, zone: 1, title: "Cyber Shield Reflex Arena", category: "Zone 1 Boss Challenge", type: "arcade", icon: Gamepad2, points: 250, requiredStars: 2, color: "bg-purple-600 text-white shadow-purple-200" },
+  { id: 4, zone: 2, title: "RTE Admission & Free Education Quest", category: "Right to Education (RTE Act Sec 14)", type: "story", icon: BookOpen, points: 200, requiredStars: 3, color: "bg-emerald-500 text-white shadow-emerald-200" },
+  { id: 5, zone: 2, title: "Equal Classroom & Anti-Discrimination", category: "RTE Act & Child Protection", type: "story", icon: Shield, points: 200, requiredStars: 5, color: "bg-teal-500 text-white shadow-teal-200" },
+  { id: 6, zone: 2, title: "Rights Defender Reflex Arena", category: "Zone 2 Boss Challenge", type: "arcade", icon: Gamepad2, points: 300, requiredStars: 7, color: "bg-indigo-600 text-white shadow-indigo-200" },
+  { id: 7, zone: 3, title: "Data Shield & DPDP Privacy Rights", category: "Digital Personal Data Protection Act 2023", type: "story", icon: BookOpen, points: 250, requiredStars: 9, color: "bg-cyan-500 text-white shadow-cyan-200" },
+  { id: 8, zone: 3, title: "Ultimate Justice Champion Arena", category: "Multi-Domain Grand Boss", type: "arcade", icon: Gamepad2, points: 500, requiredStars: 11, color: "bg-amber-600 text-white shadow-amber-200" },
 ];
 
-export default function LevelMap({ onSelectQuest, userXP = 320 }) {
-  const [selectedNode, setSelectedNode] = useState(levelNodes[0]);
+export default function LevelMap({ onSelectQuest, userXP = 320, completedStages = { 1: 3 }, equippedItems = {} }) {
+  const [selectedStage, setSelectedStage] = useState(STAGES[0]);
+
+  const totalStars = Object.values(completedStages).reduce((a, b) => a + b, 0);
+  const isZone2Unlocked = Boolean(completedStages[3]);
+
+  // Extract equipped gear icons
+  const hatItem = equippedItems.hat || equippedItems.headgear;
+  const shieldItem = equippedItems.shield || equippedItems.accessory;
+  const auraItem = equippedItems.aura || equippedItems.effect;
+
+  const handleStageClick = (stage) => {
+    if (totalStars >= stage.requiredStars) {
+      setSelectedStage(stage);
+    }
+  };
 
   return (
-    <section id="quests" className="py-12 px-4 max-w-6xl mx-auto">
-      {/* Map Banner Header */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white rounded-3xl p-6 sm:p-8 mb-8 shadow-2xl border border-amber-500/20 relative overflow-hidden">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="bg-amber-400/20 text-amber-300 text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full border border-amber-400/30 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5" /> Interactive Learning Trail
-              </span>
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-              Nyaya Level Overworld
-            </h2>
-            <p className="text-slate-300 text-sm mt-1 max-w-lg font-medium">
-              Navigate the winding road, complete legal quests, and unlock special Arcade Boss Stages!
-            </p>
-          </div>
+    <div className="max-w-6xl mx-auto px-4 py-4 space-y-6">
+      
+      {/* Top Overworld HUD */}
+      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 text-white flex flex-col md:flex-row justify-between items-center gap-4 shadow-2xl">
+        <div>
+          <span className="text-xs font-black text-amber-400 uppercase tracking-widest bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20">
+            Interactive Learning Trail
+          </span>
+          <h1 className="text-3xl font-black mt-2">Nyaya Level Overworld</h1>
+          <p className="text-xs text-slate-400 mt-1">Navigate the winding road, complete legal quests, and shatter arcade boss gates!</p>
+        </div>
 
-          {/* User XP Badge */}
-          <div className="flex items-center gap-4 bg-slate-800/80 p-3.5 rounded-2xl border border-slate-700/80 shrink-0">
-            <div className="text-center px-3 border-r border-slate-700">
-              <div className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider">Total XP</div>
-              <div className="text-xl font-black text-amber-400">⚡ {userXP}</div>
+        <div className="flex flex-wrap items-center gap-3">
+          
+          {/* EQUIPPED AVATAR DISPLAY CARD */}
+          <div className="bg-slate-950 px-4 py-2.5 rounded-2xl border border-amber-500/30 flex items-center gap-3 shadow-lg">
+            <div className="relative w-11 h-11 bg-amber-500 text-slate-950 rounded-xl flex items-center justify-center text-xl font-black shadow-md border border-amber-300">
+              🏃‍♂️
+              {hatItem && <span className="absolute -top-2 -right-1 text-xs">{hatItem.icon || '👑'}</span>}
+              {shieldItem && <span className="absolute -bottom-1 -left-1 text-xs">{shieldItem.icon || '🛡️'}</span>}
             </div>
-            <div className="text-center px-3">
-              <div className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider">Stars Earned</div>
-              <div className="text-xl font-black text-yellow-300 flex items-center justify-center gap-1">
-                <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" /> 5 / 18
+            <div>
+              <div className="text-[10px] font-black uppercase text-amber-400 flex items-center gap-1">
+                <UserCheck className="w-3 h-3" /> Equipped Champion
+              </div>
+              <div className="text-xs font-bold text-slate-200">
+                {hatItem?.name || shieldItem?.name || "Junior Advocate"}
               </div>
             </div>
           </div>
+
+          <div className="bg-slate-950 px-4 py-2.5 rounded-2xl border border-amber-500/30 text-center">
+            <div className="text-[10px] font-black uppercase text-slate-400">Total XP</div>
+            <div className="text-lg font-black text-amber-400 flex items-center gap-1 justify-center">
+              <Sparkles className="w-4 h-4" /> {userXP}
+            </div>
+          </div>
+
+          <div className="bg-slate-950 px-4 py-2.5 rounded-2xl border border-amber-500/30 text-center">
+            <div className="text-[10px] font-black uppercase text-slate-400">Stars</div>
+            <div className="text-lg font-black text-amber-400 flex items-center gap-1 justify-center">
+              <Star className="w-4 h-4 fill-amber-400 text-amber-400" /> {totalStars} / 24
+            </div>
+          </div>
+
         </div>
       </div>
 
-      {/* Main Map Container */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left: Scalable SVG Curve Map Path (7 Cols) */}
-        <div className="lg:col-span-7 bg-amber-50/60 p-6 sm:p-8 rounded-3xl border border-amber-200/80 relative overflow-hidden min-h-[660px] flex flex-col justify-between">
-          <div className="absolute inset-0 bg-[radial-gradient(#d97706_1px,transparent_1px)] [background-size:16px_16px] opacity-10 pointer-events-none" />
+      {/* Main Map Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+        <div className="lg:col-span-2 bg-[#fdfbf7] border-2 border-amber-100 rounded-3xl p-8 relative shadow-lg overflow-hidden min-h-[580px]">
+          <div 
+            className="absolute inset-0 opacity-20 pointer-events-none"
+            style={{ backgroundImage: 'radial-gradient(#d97706 1px, transparent 1px)', backgroundSize: '24px 24px' }}
+          />
 
-          {/* Scalable SVG Path - Coordinates mapped to relative % of viewBox 0 0 100 100 */}
-          <svg 
-            className="absolute inset-0 w-full h-full pointer-events-none" 
-            viewBox="0 0 100 100" 
-            preserveAspectRatio="none"
-          >
-            <path
-              d="M 22 8 C 22 17, 50 17, 50 26 C 50 35, 78 35, 78 44 C 78 53, 50 53, 50 62 C 50 71, 22 71, 22 80 C 22 89, 50 89, 50 96"
-              fill="none"
-              stroke="#f59e0b"
-              strokeWidth="4"
-              strokeDasharray="6 4"
-              strokeLinecap="round"
-              vectorEffect="non-scaling-stroke"
-            />
-          </svg>
-
-          {/* Zone Marker 1 */}
-          <div className="relative z-10 flex items-center gap-2 bg-amber-200/90 text-amber-950 font-black text-[11px] px-3.5 py-1 rounded-full border border-amber-300/80 w-fit mx-auto shadow-2xs">
-            <MapPin className="w-3.5 h-3.5 text-amber-800" /> ZONE 1: CYBER VILLAGE
+          <div className="inline-block bg-amber-200/60 text-amber-900 border border-amber-300 px-3.5 py-1 rounded-full font-black text-xs uppercase tracking-wider mb-8 relative z-10 shadow-sm">
+            📍 Zone 1: Cyber Village
           </div>
 
-          {/* Node Buttons Grid */}
-          <div className="relative z-10 my-auto py-4 space-y-8">
-            {levelNodes.map((node) => {
-              const Icon = node.icon;
-              const isSelected = selectedNode?.id === node.id;
-              const isLocked = node.status === 'locked';
-
-              // Relative Percentage Horizontal Positioning matching the SVG Curve
-              let posStyle = "justify-center";
-              if (node.position === "left") posStyle = "justify-start pl-[16%]";
-              if (node.position === "right") posStyle = "justify-end pr-[16%]";
+          <div className="space-y-8 relative z-10">
+            {STAGES.slice(0, 3).map((stage) => {
+              const isUnlocked = totalStars >= stage.requiredStars;
+              const starsEarned = completedStages[stage.id] || 0;
+              const isSelected = selectedStage?.id === stage.id;
 
               return (
-                <div key={node.id} className={`w-full flex items-center ${posStyle}`}>
-                  <div className="relative group">
-                    <motion.button
-                      whileHover={{ scale: isLocked ? 1 : 1.1 }}
-                      whileTap={{ scale: isLocked ? 1 : 0.95 }}
-                      onClick={() => setSelectedNode(node)}
-                      className={`relative z-10 w-20 h-20 rounded-3xl border-4 flex flex-col items-center justify-center shadow-lg transition-all ${node.color} ${node.shadowColor} ${
-                        isSelected ? `ring-4 ${node.glowColor} ring-offset-2 scale-105` : ''
-                      } ${isLocked ? 'opacity-50 cursor-not-allowed bg-slate-400 border-slate-300' : ''}`}
-                    >
-                      {isLocked ? (
-                        <Lock className="w-8 h-8 text-slate-200" />
-                      ) : (
-                        <>
-                          <Icon className="w-8 h-8" />
-                          {node.type === 'arcade' && (
-                            <span className="text-[9px] font-black uppercase bg-purple-950 text-purple-200 px-1.5 py-0.5 rounded-full mt-0.5">
-                              Arcade
-                            </span>
-                          )}
-                        </>
-                      )}
-                    </motion.button>
+                <div key={stage.id} className="flex items-center gap-5">
+                  <motion.button
+                    whileHover={{ scale: isUnlocked ? 1.08 : 1 }}
+                    whileTap={{ scale: isUnlocked ? 0.95 : 1 }}
+                    onClick={() => handleStageClick(stage)}
+                    className={`w-16 h-16 rounded-2xl flex items-center justify-center relative shadow-md transition-all ${
+                      isUnlocked ? `${stage.color} cursor-pointer` : 'bg-slate-200 text-slate-400 border border-slate-300 cursor-not-allowed'
+                    } ${isSelected ? 'ring-4 ring-amber-500 ring-offset-2' : ''}`}
+                  >
+                    {isUnlocked ? <stage.icon className="w-8 h-8" /> : <Lock className="w-6 h-6" />}
+                    <span className="absolute -top-1 -right-1 bg-slate-900 text-white font-black text-[10px] w-5 h-5 rounded-full flex items-center justify-center">
+                      {stage.id}
+                    </span>
+                  </motion.button>
 
-                    {/* Star Rating Badge */}
-                    {!isLocked && (
-                      <div className="flex items-center justify-center gap-0.5 mt-2 bg-white/90 backdrop-blur-xs px-2 py-0.5 rounded-full border border-amber-200 shadow-2xs w-fit mx-auto">
-                        {[1, 2, 3].map((starIdx) => (
-                          <Star 
-                            key={starIdx} 
-                            className={`w-3 h-3 ${starIdx <= node.stars ? 'text-amber-400 fill-amber-400' : 'text-slate-300'}`} 
-                          />
-                        ))}
-                      </div>
-                    )}
+                  <div className="flex-1">
+                    <h3 className={`font-black text-sm ${isUnlocked ? 'text-slate-900' : 'text-slate-400'}`}>
+                      {stage.title}
+                    </h3>
+                    <p className="text-xs text-slate-500 font-medium">{stage.category}</p>
+                    <div className="flex gap-1 mt-1">
+                      {[1, 2, 3].map((star) => (
+                        <Star key={star} className={`w-4 h-4 ${star <= starsEarned ? 'text-amber-400 fill-amber-400' : 'text-slate-300'}`} />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Checkpoint Bridge */}
+            <div className="my-6 p-4 rounded-2xl bg-amber-50/80 border-2 border-dashed border-amber-300 text-center relative z-10">
+              <div className="flex items-center justify-center gap-2 text-xs font-black uppercase text-amber-800">
+                <LockKeyhole className="w-4 h-4 text-amber-600" />
+                {isZone2Unlocked ? "Zone 2 Gate Lowered!" : "Justice Gate Checkpoint (Zone 2)"}
+              </div>
+              <p className="text-[11px] text-amber-700/80 mt-1 font-medium">
+                {isZone2Unlocked ? "Bridge unlocked! Cross into the Rights & Education District." : "Shatter Stage 3 Cyber Shield Arcade to unlock!"}
+              </p>
+            </div>
+
+            {/* Zone 2 & 3 Stages */}
+            {STAGES.slice(3).map((stage) => {
+              const isUnlocked = isZone2Unlocked && totalStars >= stage.requiredStars;
+              const isSelected = selectedStage?.id === stage.id;
+
+              return (
+                <div key={stage.id} className="flex items-center gap-5">
+                  <motion.button
+                    whileHover={{ scale: isUnlocked ? 1.08 : 1 }}
+                    onClick={() => isUnlocked && handleStageClick(stage)}
+                    className={`w-16 h-16 rounded-2xl flex items-center justify-center relative shadow-md transition-all ${
+                      isUnlocked ? `${stage.color} cursor-pointer` : 'bg-slate-200 text-slate-400 border border-slate-300 cursor-not-allowed'
+                    } ${isSelected ? 'ring-4 ring-amber-500 ring-offset-2' : ''}`}
+                  >
+                    {isUnlocked ? <stage.icon className="w-8 h-8" /> : <Lock className="w-6 h-6" />}
+                    <span className="absolute -top-1 -right-1 bg-slate-900 text-white font-black text-[10px] w-5 h-5 rounded-full flex items-center justify-center">
+                      {stage.id}
+                    </span>
+                  </motion.button>
+
+                  <div>
+                    <h3 className={`font-black text-sm ${isUnlocked ? 'text-slate-900' : 'text-slate-400'}`}>
+                      {stage.title}
+                    </h3>
+                    <p className="text-xs text-slate-500 font-medium">{stage.category}</p>
                   </div>
                 </div>
               );
             })}
           </div>
-
-          {/* Zone Marker 2 */}
-          <div className="relative z-10 flex items-center gap-2 bg-emerald-200/90 text-emerald-950 font-black text-[11px] px-3.5 py-1 rounded-full border border-emerald-300/80 w-fit mx-auto shadow-2xs">
-            <MapPin className="w-3.5 h-3.5 text-emerald-800" /> ZONE 2: RIGHTS DISTRICT
-          </div>
         </div>
 
-        {/* Right: Selected Node Details Card (5 Cols) */}
-        <div className="lg:col-span-5 sticky top-24">
-          {selectedNode && (
-            <motion.div 
-              key={selectedNode.id}
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white rounded-3xl p-6 sm:p-8 border border-amber-200 shadow-xl relative overflow-hidden"
+        {/* Selected Stage Panel */}
+        {selectedStage && (
+          <div className="bg-white border-2 border-slate-100 rounded-3xl p-6 shadow-xl sticky top-6 text-slate-900">
+            <div className="flex justify-between items-center mb-2">
+              <span className="text-[10px] font-black uppercase text-amber-700 bg-amber-100 px-3 py-1 rounded-full border border-amber-200">
+                Zone {selectedStage.zone} Level
+              </span>
+              <span className="text-xs font-black text-amber-600 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">
+                +{selectedStage.points} XP
+              </span>
+            </div>
+
+            <h2 className="text-2xl font-black mt-3 text-slate-900">{selectedStage.title}</h2>
+            <p className="text-xs text-slate-500 font-medium mt-1 uppercase tracking-wider">{selectedStage.category}</p>
+
+            <button
+              onClick={() => onSelectQuest(selectedStage)}
+              className="w-full mt-6 py-4 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-2xl text-base shadow-lg transition-transform active:scale-95"
             >
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-xs font-black uppercase tracking-wider text-amber-900 bg-amber-100 px-3 py-1 rounded-full border border-amber-300/60">
-                  {selectedNode.region}
-                </span>
-                <span className="text-xs font-bold text-amber-700 flex items-center gap-1 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200">
-                  <Sparkles className="w-3.5 h-3.5" /> +{selectedNode.points} XP
-                </span>
-              </div>
+              {selectedStage.type === 'arcade' ? '🎮 Launch Arcade Challenge' : '▶ Start Story Quest'}
+            </button>
+          </div>
+        )}
 
-              <h3 className="text-2xl font-black text-slate-900 mb-2">
-                {selectedNode.title}
-              </h3>
-
-              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-6">
-                Category: {selectedNode.category}
-              </p>
-
-              {/* Status Banner */}
-              <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 mb-6 flex items-center gap-3">
-                {selectedNode.status === 'locked' ? (
-                  <>
-                    <div className="p-2 bg-slate-200 text-slate-600 rounded-xl">
-                      <Lock className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-slate-800">Stage Locked</h4>
-                      <p className="text-xs text-slate-500">Complete previous stages to unlock.</p>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="p-2 bg-emerald-100 text-emerald-800 rounded-xl">
-                      <CheckCircle2 className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-slate-900">Stage Unlocked</h4>
-                      <p className="text-xs text-slate-600 font-medium">Ready to play scenario & earn badges.</p>
-                    </div>
-                  </>
-                )}
-              </div>
-
-              {/* Rewards Preview */}
-              <div className="mb-6">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-2">
-                  Stage Rewards
-                </span>
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-1.5 text-xs font-bold bg-amber-50 text-amber-900 px-3 py-1.5 rounded-xl border border-amber-200">
-                    <Trophy className="w-4 h-4 text-amber-600" /> Badge: {selectedNode.category} Specialist
-                  </div>
-                </div>
-              </div>
-
-              {/* Action Button */}
-              <button
-                disabled={selectedNode.status === 'locked'}
-                onClick={() => onSelectQuest && onSelectQuest(selectedNode)}
-                className="w-full py-4 bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-black rounded-2xl text-sm transition-all shadow-lg shadow-amber-500/25 flex items-center justify-center gap-2 group"
-              >
-                <Play className="w-5 h-5 fill-slate-950 group-hover:scale-110 transition-transform" />
-                <span>{selectedNode.type === 'arcade' ? 'Launch Arcade Challenge' : 'Start Story Quest'}</span>
-              </button>
-            </motion.div>
-          )}
-        </div>
       </div>
-    </section>
+    </div>
   );
 }

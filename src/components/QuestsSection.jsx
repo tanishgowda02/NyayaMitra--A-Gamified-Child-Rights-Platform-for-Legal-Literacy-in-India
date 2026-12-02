@@ -1,21 +1,56 @@
-import React, { useState } from 'react';
+// src/components/QuestsSection.jsx
+import React, { useState, useEffect } from 'react';
 import LevelMap from './LevelMap';
 import StoryQuestModal from './StoryQuestModal';
-import ArcadeQuestModal from './ArcadeQuestModal';
+import RightsRunnerModal from './RightsRunnerModal';
+import TopDownRPGModal from './TopDownRPGModal';
 import AvatarShop from './AvatarShop';
 import { ShoppingBag } from 'lucide-react';
+import { loadUserData, saveUserData } from '../utils/storage';
+import { QUESTS_DATA } from '../data/questsData';
 
 export default function QuestsSection() {
+  const [userData, setUserData] = useState(() => loadUserData());
   const [activeQuest, setActiveQuest] = useState(null);
-  const [userXP, setUserXP] = useState(320);
   const [isShopOpen, setIsShopOpen] = useState(false);
-  const [equippedItems, setEquippedItems] = useState({});
 
-  const handleAddXP = (amount) => setUserXP((prev) => prev + amount);
-  const handleSpendXP = (amount) => setUserXP((prev) => Math.max(0, prev - amount));
+  // Sync to localStorage whenever userData updates
+  useEffect(() => {
+    saveUserData(userData);
+  }, [userData]);
+
+  const handleQuestComplete = (questId, earnedXP, stars = 3) => {
+    setUserData((prev) => ({
+      ...prev,
+      userXP: prev.userXP + earnedXP,
+      completedStages: {
+        ...prev.completedStages,
+        [questId]: Math.max(prev.completedStages[questId] || 0, stars),
+      },
+    }));
+  };
+
+  const handleSpendXP = (amount) => {
+    setUserData((prev) => ({
+      ...prev,
+      userXP: Math.max(0, prev.userXP - amount),
+    }));
+  };
 
   const handleEquip = (item) => {
-    setEquippedItems((prev) => ({ ...prev, [item.type]: item }));
+    setUserData((prev) => ({
+      ...prev,
+      equippedItems: {
+        ...(prev.equippedItems || {}),
+        [item.type]: item,
+      },
+    }));
+  };
+
+  // Maps stage IDs to full scenario dataset from questsData.js
+  const handleSelectQuest = (stage) => {
+    const fullQuest = QUESTS_DATA[stage.id] || stage;
+    setActiveQuest(fullQuest);
   };
 
   return (
@@ -30,32 +65,47 @@ export default function QuestsSection() {
         </button>
       </div>
 
+      {/* Level Overworld Map with Live Equipped Avatar Gear */}
       <LevelMap 
-        onSelectQuest={(quest) => setActiveQuest(quest)} 
-        userXP={userXP}
+        onSelectQuest={handleSelectQuest} 
+        userXP={userData.userXP}
+        completedStages={userData.completedStages}
+        equippedItems={userData.equippedItems || {}}
       />
 
-      {activeQuest && activeQuest.type !== 'arcade' && (
+      {/* 1. 2D Top-Down Walking RPG Modal (Zone 2: Stages 4 & 5) */}
+      {activeQuest && activeQuest.type !== 'arcade' && (activeQuest.id === 4 || activeQuest.id === 5) && (
+        <TopDownRPGModal 
+          quest={activeQuest} 
+          onClose={() => setActiveQuest(null)} 
+          onAddXP={(xp) => handleQuestComplete(activeQuest.id, xp, 3)}
+        />
+      )}
+
+      {/* 2. Standard Story Quest Modal (Zone 1 & Zone 3 Story Stages) */}
+      {activeQuest && activeQuest.type !== 'arcade' && activeQuest.id !== 4 && activeQuest.id !== 5 && (
         <StoryQuestModal 
           quest={activeQuest} 
           onClose={() => setActiveQuest(null)} 
-          onAddXP={handleAddXP}
+          onAddXP={(xp) => handleQuestComplete(activeQuest.id, xp, 3)}
         />
       )}
 
+      {/* 3. 3D Rights Runner Arcade Modal (Boss Stages: 3, 6, 8) */}
       {activeQuest && activeQuest.type === 'arcade' && (
-        <ArcadeQuestModal 
+        <RightsRunnerModal 
           quest={activeQuest} 
           onClose={() => setActiveQuest(null)} 
-          onAddXP={handleAddXP}
+          onAddXP={(xp) => handleQuestComplete(activeQuest.id, xp, 3)}
         />
       )}
 
+      {/* XP Gear Shop Modal */}
       {isShopOpen && (
         <AvatarShop 
-          userXP={userXP}
+          userXP={userData.userXP}
           onSpendXP={handleSpendXP}
-          equippedItems={equippedItems}
+          equippedItems={userData.equippedItems || {}}
           onEquip={handleEquip}
           onClose={() => setIsShopOpen(false)}
         />

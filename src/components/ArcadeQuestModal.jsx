@@ -1,8 +1,9 @@
+// src/components/ArcadeQuestModal.jsx
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Gamepad2, Shield, Zap, Flame, Trophy } from 'lucide-react';
+import { X, Gamepad2, Zap, Flame, Trophy } from 'lucide-react';
 
-const THREAT_TYPES = [
+const DEFAULT_THREATS = [
   { id: 'safe1', label: '🔒 Strong Password', isSafe: true, color: 'bg-emerald-500 border-emerald-300' },
   { id: 'safe2', label: '🛡️ 2FA Enabled', isSafe: true, color: 'bg-teal-500 border-teal-300' },
   { id: 'safe3', label: '📞 Helpline 1098', isSafe: true, color: 'bg-blue-500 border-blue-300' },
@@ -19,6 +20,9 @@ export default function ArcadeQuestModal({ quest, onClose, onAddXP }) {
   const [targets, setTargets] = useState([]);
 
   if (!quest) return null;
+
+  // Use domain-specific threat pool if defined in the quest object, else fallback to DEFAULT_THREATS
+  const activeThreats = quest?.threatPool || DEFAULT_THREATS;
 
   // Game Loop Timer
   useEffect(() => {
@@ -43,7 +47,7 @@ export default function ArcadeQuestModal({ quest, onClose, onAddXP }) {
     if (gameState !== 'playing') return;
 
     const spawner = setInterval(() => {
-      const randomType = THREAT_TYPES[Math.floor(Math.random() * THREAT_TYPES.length)];
+      const randomType = activeThreats[Math.floor(Math.random() * activeThreats.length)];
       const newItem = {
         instanceId: Date.now() + Math.random(),
         ...randomType,
@@ -54,7 +58,7 @@ export default function ArcadeQuestModal({ quest, onClose, onAddXP }) {
     }, 900);
 
     return () => clearInterval(spawner);
-  }, [gameState]);
+  }, [gameState, activeThreats]);
 
   const handleStartGame = () => {
     setScore(0);
@@ -78,7 +82,7 @@ export default function ArcadeQuestModal({ quest, onClose, onAddXP }) {
   };
 
   const handleFinish = () => {
-    if (score > 0) onAddXP(quest.points + Math.floor(score / 2));
+    if (score > 0) onAddXP((quest.points || 200) + Math.floor(score / 2));
     onClose();
   };
 
@@ -105,7 +109,7 @@ export default function ArcadeQuestModal({ quest, onClose, onAddXP }) {
             <div>
               <h2 className="text-3xl font-black">{quest.title}</h2>
               <p className="text-slate-400 text-sm mt-2 max-w-sm mx-auto">
-                Tap <span className="text-emerald-400 font-bold">Safe Badges</span> to score points! Avoid or tap away <span className="text-rose-400 font-bold">Cyber Threats</span>!
+                Tap <span className="text-emerald-400 font-bold">Legal Rights & Safe Badges</span> to score points! Avoid or tap away <span className="text-rose-400 font-bold">Violations & Scams</span>!
               </p>
             </div>
             <button

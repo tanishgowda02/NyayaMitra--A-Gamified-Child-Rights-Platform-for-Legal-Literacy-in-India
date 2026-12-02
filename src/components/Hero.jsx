@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Play, Sparkles, ShieldCheck, Lock, BookOpen } from 'lucide-react';
 
-export default function Hero() {
+export default function Hero({ onNavigate }) {
   return (
     <section className="relative overflow-hidden pt-12 pb-20 px-6 max-w-7xl mx-auto text-center">
       {/* Background Gradient Blurs */}
@@ -50,11 +50,28 @@ export default function Hero() {
         transition={{ delay: 0.3 }}
         className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4"
       >
-        <button className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-extrabold text-base shadow-lg shadow-amber-500/25 transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2">
+        <button 
+          onClick={() => {
+            const overworld = document.getElementById('overworld-map');
+            if (overworld) {
+              overworld.scrollIntoView({ behavior: 'smooth' });
+            } else {
+              window.scrollTo({ top: 600, behavior: 'smooth' });
+            }
+          }}
+          className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-extrabold text-base shadow-lg shadow-amber-500/25 transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+        >
           <Play className="w-5 h-5 fill-current" /> Play Quests Now
         </button>
 
-        <button className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-white hover:bg-amber-50/50 border border-amber-200 text-amber-900 font-bold text-base shadow-xs transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2">
+        <button 
+          onClick={() => {
+            if (onNavigate) {
+              onNavigate('ai-buddy');
+            }
+          }}
+          className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-white hover:bg-amber-50/50 border border-amber-200 text-amber-900 font-bold text-base shadow-xs transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+        >
           <Sparkles className="w-5 h-5 text-amber-600" /> Ask AI Legal Buddy
         </button>
       </motion.div>

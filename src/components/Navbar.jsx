@@ -1,41 +1,87 @@
+// src/components/Navbar.jsx
 import React from 'react';
-import { Shield, Compass, Bot, PhoneCall, GraduationCap } from 'lucide-react';
+import { Shield, MessageSquare, PhoneCall, GraduationCap, LogIn, LogOut, UserCheck } from 'lucide-react';
 
-export default function Navbar() {
+export default function Navbar({ activeTab, onSelectTab, authSession, onOpenAuth, onLogout }) {
   return (
-    <header className="sticky top-4 z-50 px-6 max-w-7xl mx-auto">
-      <nav className="bg-white/80 backdrop-blur-md border border-slate-200/80 rounded-full px-6 py-3 shadow-sm flex items-center justify-between">
-        {/* Brand Logo */}
-        <div className="flex items-center gap-2.5">
-          <div className="p-2 bg-amber-500 rounded-xl text-slate-950 shadow-sm">
-            <Shield className="w-5 h-5 fill-current" />
+    <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-slate-200">
+      <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+        <div 
+          onClick={() => onSelectTab('quests')} 
+          className="flex items-center gap-2.5 cursor-pointer shrink-0"
+        >
+          <div className="p-2 bg-amber-500 rounded-2xl text-slate-950 font-black shadow-md">
+            <Shield className="w-6 h-6 fill-slate-950" />
           </div>
-          <span className="text-xl font-black text-slate-900 tracking-tight">
-            Nyaya<span className="text-amber-600">Mitra</span>
-          </span>
+          <span className="text-xl font-black tracking-tight text-slate-900">NyayaMitra</span>
         </div>
 
-        {/* Navigation Links */}
-        <div className="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-600">
-          <a href="#quests" className="flex items-center gap-1.5 hover:text-amber-600 transition-colors">
-            <Compass className="w-4 h-4 text-amber-500" /> Quests
-          </a>
-          <a href="#ai-buddy" className="flex items-center gap-1.5 hover:text-amber-600 transition-colors">
-            <Bot className="w-4 h-4 text-amber-500" /> AI Legal Buddy
-          </a>
-          <a href="#emergency" className="flex items-center gap-1.5 hover:text-rose-600 transition-colors">
+        <nav className="hidden md:flex items-center gap-1 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
+          <button
+            onClick={() => onSelectTab('quests')}
+            className={`px-4 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
+              activeTab === 'quests' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-900'
+            }`}
+          >
+            <Shield className="w-4 h-4 text-amber-500" /> Quests
+          </button>
+          <button
+            onClick={() => onSelectTab('ai-buddy')}
+            className={`px-4 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
+              activeTab === 'ai-buddy' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-900'
+            }`}
+          >
+            <MessageSquare className="w-4 h-4 text-purple-500" /> AI Legal Buddy
+          </button>
+          <button
+            onClick={() => onSelectTab('emergency')}
+            className={`px-4 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
+              activeTab === 'emergency' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-900'
+            }`}
+          >
             <PhoneCall className="w-4 h-4 text-rose-500" /> Emergency Hub (1098)
-          </a>
-          <a href="#teacher" className="flex items-center gap-1.5 hover:text-amber-600 transition-colors">
-            <GraduationCap className="w-4 h-4 text-emerald-600" /> Teacher Portal
-          </a>
-        </div>
+          </button>
+          <button
+            onClick={() => onSelectTab('teacher')}
+            className={`px-4 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
+              activeTab === 'teacher' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-900'
+            }`}
+          >
+            <GraduationCap className="w-4 h-4 text-emerald-500" /> Teacher Portal
+          </button>
+        </nav>
 
-        {/* Action Button */}
-        <button className="px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-extrabold text-sm shadow-md shadow-amber-500/20 transition-all hover:scale-105 active:scale-95">
-          Start Adventure
-        </button>
-      </nav>
+        {/* Auth Controls */}
+        <div className="flex items-center gap-2 shrink-0">
+          {authSession ? (
+            <div className="flex items-center gap-2">
+              <div className="px-3 py-1.5 bg-slate-900 text-white rounded-xl text-xs font-black flex items-center gap-1.5 border border-slate-700">
+                <UserCheck className="w-3.5 h-3.5 text-amber-400" />
+                <span>{authSession.role === 'student' ? authSession.user.username : authSession.user.name}</span>
+                {authSession.user.classCode && (
+                  <span className="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded-md ml-1">
+                    {authSession.user.classCode}
+                  </span>
+                )}
+              </div>
+              <button
+                onClick={onLogout}
+                className="p-2 bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-600 rounded-xl border border-slate-200 transition"
+                title="Log Out"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={onOpenAuth}
+              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-amber-400 font-black rounded-xl text-xs flex items-center gap-1.5 shadow-sm transition"
+            >
+              <LogIn className="w-4 h-4" /> Login / Join
+            </button>
+          )}
+        </div>
+      </div>
     </header>
   );
 }
